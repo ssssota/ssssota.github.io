@@ -10,8 +10,8 @@ jobs:
       issues: write # for comment
       pull-requests: write # for comment
     steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-node
+      - uses: actions/checkout@v7.0.1
+      - uses: $/.github/actions/setup-node
       - name: Build svelte
         run: pnpm build
         env:
@@ -20,7 +20,7 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
-      - uses: actions/github-script@v6
+      - uses: actions/github-script@v9.0.0
         with:
           script: |
             github.rest.issues.createComment({
