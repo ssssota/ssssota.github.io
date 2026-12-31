@@ -7,12 +7,10 @@ type CssReturn = ReturnType<typeof css>;
 type ClassDefinitionObject<T extends string | number> = {
 	[defaultSymbol]?: ((value: T) => CssReturn) | undefined;
 	[arbitrarySymbol]?: ((value: string) => CssReturn) | undefined;
-	// biome-ignore lint/suspicious/noExplicitAny:
-	[key: string]: ClassDefinition<any> | undefined;
+	[key: string]: CssReturn | Definition | undefined;
 };
-type ClassDefinition<T extends string | number> =
-	| CssReturn
-	| ClassDefinitionObject<T>;
+// biome-ignore lint/suspicious/noExplicitAny: Each nested style can accept a different argument type.
+type Definition = ClassDefinitionObject<any>;
 
 const styles = {
 	flex: css`display: flex;`,
@@ -28,17 +26,14 @@ const styles = {
 		white: css`background-color: white;`,
 		black: css`background-color: black;`,
 	},
-	// biome-ignore lint/suspicious/noExplicitAny:
-} as const satisfies Record<string, ClassDefinition<any>>;
+} as const satisfies Record<string, CssReturn | Definition>;
 
-type Styles = typeof styles;
 type Style<Def> = keyof Def extends infer K
 	? K extends keyof Def
 		? K extends string
 			? Def[K] extends CssReturn
 				? K
-				: // biome-ignore lint/suspicious/noExplicitAny:
-					Def[K] extends ClassDefinitionObject<any>
+				: Def[K] extends Definition
 					? StyleFromObject<Def[K]> extends infer S
 						? S extends string
 							? `${K}-${S}`
@@ -49,46 +44,35 @@ type Style<Def> = keyof Def extends infer K
 		: never
 	: never;
 
-// biome-ignore lint/suspicious/noExplicitAny:
-type StyleFromObject<T extends ClassDefinitionObject<any>> =
+type StyleFromObject<T extends Definition> =
 	| StyleFromObjectDefault<T>
 	| StyleFromObjectArbitrary<T>
 	| StyleFromObjectKey<T>
 	| StyleFromObjectNested<T>;
-// biome-ignore lint/suspicious/noExplicitAny:
-type StyleFromObjectDefault<T extends ClassDefinitionObject<any>> =
+type StyleFromObjectDefault<T extends Definition> =
 	T[typeof defaultSymbol] extends (arg: infer Arg) => CssReturn
 		? Arg extends string | number
 			? `${Arg}`
 			: never
 		: never;
-// biome-ignore lint/suspicious/noExplicitAny:
-type StyleFromObjectArbitrary<T extends ClassDefinitionObject<any>> =
+type StyleFromObjectArbitrary<T extends Definition> =
 	T[typeof arbitrarySymbol] extends (arg: string) => CssReturn
 		? `[${string}]`
 		: never;
-// biome-ignore lint/suspicious/noExplicitAny:
-type StyleFromObjectKey<T extends ClassDefinitionObject<any>> =
-	keyof T extends infer K
-		? K extends keyof T
-			? T[K] extends CssReturn
-				? K
-				: never
+type StyleFromObjectKey<T extends Definition> = keyof T extends infer K
+	? K extends keyof T
+		? T[K] extends CssReturn
+			? K
 			: never
-		: never;
-// biome-ignore lint/suspicious/noExplicitAny:
-type StyleFromObjectNested<T extends ClassDefinitionObject<any>> =
-	keyof T extends infer K
-		? K extends keyof T
-			? // biome-ignore lint/suspicious/noExplicitAny:
-				T[K] extends ClassDefinitionObject<any>
-				? StyleFromObject<T[K]>
-				: never
+		: never
+	: never;
+type StyleFromObjectNested<T extends Definition> = keyof T extends infer K
+	? K extends keyof T
+		? T[K] extends Definition
+			? StyleFromObject<T[K]>
 			: never
-		: never;
-
-// biome-ignore lint/suspicious/noExplicitAny:
-type Definition = ClassDefinitionObject<any>;
+		: never
+	: never;
 
 function createUtilityClassComposer<T extends Definition>(definition: T) {
 	return (...classNames: Style<T>[]) =>
